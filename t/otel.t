@@ -49,21 +49,23 @@ class Local::Provider :isa(OpenTelemetry::Trace::TracerProvider) { }
 OpenTelemetry->tracer_provider = Local::Provider->new;
 
 sub init_app {
+    my $config = shift;
     $span = undef;
     my $app = Mojolicious->new;
-    $app->plugin('Mojolicious::Plugin::OpenTelemetry', { request_headers => [ 'X-Request-ID' ] });
+    $app->plugin('Mojolicious::Plugin::OpenTelemetry', $config // () );
     my $t = Test2::MojoX->new( $app );
     return $t;
 }
 
 describe 'incoming HTTP request' => sub {
     tests 'basic request' => sub {
-        my $t = init_app();
+        my $t = init_app({ request_headers => [ 'X-Request-ID' ] });
         $t->app->routes->get('/rte')->to( cb => sub( $c ) {
             $c->render( status => 200, json => {} )
         });
 
-        $t->get_ok('/rte' => { 'X-Request-ID' => '0192b1e4-7c8a-7000-8000-1a2b3c4d5e6f' })->status_is(200);
+        my $expected_x_request_id = '0192b1e4-7c8a-7000-8000-1a2b3c4d5e6f';
+        $t->get_ok('/rte' => { 'X-Request-ID' => $expected_x_request_id })->status_is(200);
 
         like $span->{otel}, {
             attributes => {
@@ -78,7 +80,7 @@ describe 'incoming HTTP request' => sub {
                 'url.path'                         => '/rte',
                 'url.scheme'                       => 'http',
                 'user_agent.original'              => 'Mojolicious (Perl)',
-                'http.request.header.x_request_id' => ['0192b1e4-7c8a-7000-8000-1a2b3c4d5e6f']
+                'http.request.header.x_request_id' => [$expected_x_request_id]
             },
             kind => SPAN_KIND_SERVER,
             name => 'GET /rte',
