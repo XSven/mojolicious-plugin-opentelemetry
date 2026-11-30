@@ -15,6 +15,12 @@ plugin OpenTelemetry => {
         version => '1.234',  # optional
     },
     request_headers => [ 'X-Request-ID' ],
+    exclude_paths   => [ '/health' ],
+};
+
+# Will not generate span
+get '/health' => sub ( $c ) {
+    $c->render( json => { status => 'OK' } );
 };
 
 # Will generate a span named

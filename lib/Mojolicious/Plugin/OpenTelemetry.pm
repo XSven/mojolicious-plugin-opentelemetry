@@ -33,6 +33,10 @@ sub register ( $, $app, $config, @ ) {
 
     # First, around_dispatch sets up the span and populates what it can
     $app->hook( around_dispatch  => sub ( $next, $c ) {
+        my $path = $c->req->url->path->to_string;
+        return $next->()
+            if exists $config->{exclude_paths} and grep { /$path$/ } @{ $config->{exclude_paths} };
+
         my $tracer = otel_tracer_provider->tracer( %{ $config->{tracer} } );
 
         my $tx      = $c->tx;

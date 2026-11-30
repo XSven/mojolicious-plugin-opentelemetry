@@ -191,6 +191,14 @@ describe 'Mojo::Log and related' => sub {
 };
 
 describe 'routes' => sub {
+    tests 'excluded route' => sub {
+        my $t = init_app({ exclude_paths => [ '/health' ] });
+        $t->app->routes->get('/health', sub( $c ) { $c->render( json => { status => 'OK' } ) });
+        $t->get_ok('/health')->status_is(200);
+
+        ok not(defined $span), 'no span';
+    };
+
     tests 'route with callback' => sub {
         my $t = init_app();
         $t->app->routes->get('/rte', sub( $c ) { $c->render( status => 200, json => {} ) });
