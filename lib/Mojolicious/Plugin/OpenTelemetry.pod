@@ -117,14 +117,17 @@ same value that was concatenated to the route in the span's name.
 
 =item C<http.request.header>
 
-This plugin can be configured to store the value of specific request
+This plugin can be configured to store the values of specific request
 headers under this key if the C<request_headers> parameter is passed on
-registration. Requested headers will be read from the request.
+registration.
 
-Headers will be stored as they are found, with their names normalised to
-lowercase and any hyphens (C<->) converted to underscores (C<_>). The stored
-values will be coerced to arrayrefs, as per
-L<the semantic convention documentation|https://github.com/open-telemetry/semantic-conventions/blob/main/docs/http/http-spans.md>.
+Set this parameter to an array reference with the name of the
+request headers you want as strings.  The strings will be matched
+case-insensitively to the request header names.
+
+The stored request header values will be coerced
+to arrayrefs, as per L<the semantic convention
+documentation|https://github.com/open-telemetry/semantic-conventions/blob/main/docs/http/http-spans.md>.
 
 =item C<network.protocol.version>
 
