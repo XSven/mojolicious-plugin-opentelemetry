@@ -6,30 +6,24 @@ our $VERSION = '0.007';
 use Mojo::Base 'Mojolicious::Plugin', -signatures;
 
 use Feature::Compat::Try;
-use List::Util 'none';
 use OpenTelemetry -all;
 use OpenTelemetry::Constants -span;
 use Syntax::Keyword::Dynamically;
 
-my sub get_headers( $headers, $want, $prefix ) {
-    return unless @$want;
-
+my sub get_headers( $headers, $want ) {
     my %attributes;
-    for my $name (@{$headers->names}) {
-        (my $key = $name) =~ tr/-/_/;
-        next if none {$key =~ $_} @$want;
-        push @{$attributes{ $prefix . '.' . lc $key } //= []},
-            @{$headers->every_header($name)};
+    for (@$want) {
+        my $value = $headers->every_header($_);
+        next unless @$value;
+        push @{ $attributes{ 'http.request.header.' . lc } //= [] }, @$value;
     }
-
     %attributes;
 }
 
 sub register ( $, $app, $config, @ ) {
     $config->{tracer}{name} //= otel_config('SERVICE_NAME') // $app->moniker;
 
-    my @wanted_request_headers = map qr/^\Q$_\E$/i, map tr/-/_/r,
-        @{ delete $config->{request_headers}  // [] };
+    my @wanted_request_headers = @{ delete $config->{request_headers}  // [] };
 
     # First, around_dispatch sets up the span and populates what it can
     $app->hook( around_dispatch  => sub ( $next, $c ) {
@@ -83,7 +77,6 @@ sub register ( $, $app, $config, @ ) {
                 get_headers(
                     $headers,
                     \@wanted_request_headers,
-                    'http.request.header'
                 ),
             },
         );

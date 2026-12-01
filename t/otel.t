@@ -80,7 +80,7 @@ describe 'incoming HTTP request' => sub {
                 'url.path'                         => '/rte',
                 'url.scheme'                       => 'http',
                 'user_agent.original'              => 'Mojolicious (Perl)',
-                'http.request.header.x_request_id' => [$expected_x_request_id]
+                'http.request.header.x-request-id' => [$expected_x_request_id]
             },
             kind => SPAN_KIND_SERVER,
             name => 'GET /rte',
